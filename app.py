@@ -2,6 +2,7 @@ from datetime import date
 import streamlit as st
 import pandas as pd
 from database import get_connection
+from auth import require_login
 
 # Page configuration
 st.set_page_config(
@@ -9,6 +10,9 @@ st.set_page_config(
     page_icon="💊",
     layout="wide"
 )
+
+# Require authentication before showing inventory pages
+require_login(st)
 
 # Sidebar navigation
 st.sidebar.title("💊 PharmaTrack")
@@ -1632,6 +1636,10 @@ elif page == "Expiry Monitoring":
                 b.quantity AS 'Quantity',
                 m.unit AS 'Unit',
                 b.expiry_date AS 'Expiry Date',
+                CAST(
+                    julianday(date(b.expiry_date)) - julianday(date('now'))
+                    AS INTEGER
+                ) AS 'Days Remaining',
 
                 CASE
                     WHEN date(b.expiry_date) < date('now')
@@ -1765,7 +1773,9 @@ elif page == "Expiry Monitoring":
 
     st.caption(
         "Expiry monitoring includes batches with remaining "
-        "stock. Expiring Soon means expiry within 90 days."
+        "stock. Expiring Soon means expiry within 90 days. "
+        "Days Remaining: negative = expired, zero = expires today, "
+        "positive = days until expiry."
     )
 # Reports & Analytics page
 elif page == "Reports":
